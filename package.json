@@ -1,14 +1,18 @@
 {
   "name": "astro-spotify",
   "description": "Components interacting with the Spotify API.",
-  "version": "0.1.6",
+  "version": "0.2.0",
   "repository": "https://github.com/Pramuspl/astro-spotify",
   "license": "MIT",
   "type": "module",
   "exports": {
     ".": "./index.ts"
   },
+  "bin": {
+    "astro-spotify": "bin/astro-spotify.js"
+  },
   "files": [
+    "bin",
     "src",
     "index.ts"
   ],
@@ -18,17 +22,20 @@
     "withastro",
     "spotify"
   ],
-  "scripts": {},
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
   "devDependencies": {
-    "astro": "^4.4.6"
+    "@astrojs/check": "^0.9.12",
+    "@changesets/cli": "^2.27.1",
+    "@types/node": "^22.20.8",
+    "astro": "^7.5.2",
+    "typescript": "^5.9.3"
   },
   "peerDependencies": {
-    "astro": "^4.0.0"
+    "astro": "^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0"
   },
   "dependencies": {
-    "@astrojs/check": "^0.5.6",
-    "@changesets/cli": "^2.27.1",
-    "@spotify/web-api-ts-sdk": "^1.2.0",
-    "typescript": "^5.3.3"
+    "@spotify/web-api-ts-sdk": "^1.2.0"
   }
 }

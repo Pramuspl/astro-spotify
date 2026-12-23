@@ -1,0 +1,178 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { test } from "node:test";
+import { login } from "../bin/login.js";
+
+const PORT = 38917;
+const CREDENTIALS = "SPOTIFY_CLIENT_ID=id\nSPOTIFY_CLIENT_SECRET=secret\n";
+
+function setup(files = { ".env": CREDENTIALS }) {
+  const cwd = mkdtempSync(path.join(tmpdir(), "astro-spotify-"));
+  for (const [name, text] of Object.entries(files)) {
+    writeFileSync(path.join(cwd, name), text);
+  }
+  const read = (name) => readFileSync(path.join(cwd, name), "utf8");
+  return { cwd, read };
+}
+
+/** Creates a git repo that ignores only what its own .gitignore lists. */
+function initRepo(cwd) {
+  const git = (...args) => execFileSync("git", args, { cwd });
+  git("init", "-q", "--template=");
+  git("config", "core.excludesFile", "/dev/null");
+  return git;
+}
+
+/** Acts as the browser after the user answers on Spotify's page. */
+function browser(answer) {
+  return (url) => {
+    const { redirect_uri, state } = Object.fromEntries(
+      new URL(url).searchParams
+    );
+    return globalThis.fetch(
+      `${redirect_uri}/?${new URLSearchParams({ state, ...answer })}`
+    );
+  };
+}
+
+function spotify({ token, player } = {}) {
+  const requests = [];
+  const fetch = async (url, options) => {
+    requests.push({ url, ...options });
+    return url.includes("/api/token")
+      ? (token ?? Response.json({ access_token: "a", refresh_token: "new$&token" }))
+      : (player ?? new Response(null, { status: 204 }));
+  };
+  return { fetch, requests };
+}
+
+function run(options) {
+  const logs = [];
+  const result = login({
+    env: {},
+    port: PORT,
+    open: browser({ code: "CODE" }),
+    fetch: spotify().fetch,
+    log: (line) => logs.push(line),
+    ...options,
+  });
+  return { result, logs };
+}
+
+test("saves the token and the date, and keeps the other lines", async () => {
+  const { cwd, read } = setup({
+    ".env": `# mine\nOTHER=1\n${CREDENTIALS}SPOTIFY_REFRESH_TOKEN=old\nLAST=2`,
+  });
+  const { fetch, requests } = spotify();
+  const { result, logs } = run({ cwd, fetch });
+
+  assert.equal(await result, true);
+  assert.equal(
+    read(".env"),
+    `# mine\nOTHER=1\n${CREDENTIALS}SPOTIFY_REFRESH_TOKEN=new$&token\nLAST=2\nSPOTIFY_AUTHORIZED_AT=${new Date().toISOString().slice(0, 10)}\n`
+  );
+  assert.equal(
+    requests[0].body.toString(),
+    `grant_type=authorization_code&redirect_uri=http%3A%2F%2F127.0.0.1%3A${PORT}&code=CODE`
+  );
+  assert.equal(requests[0].headers.Authorization, `Basic ${btoa("id:secret")}`);
+  assert.ok(!logs.join().includes("new$&token"));
+});
+
+test("saves to .env.local when it holds the Spotify keys", async () => {
+  const { cwd, read } = setup({ ".env": "OTHER=1\n", ".env.local": CREDENTIALS });
+  await run({ cwd }).result;
+  assert.match(read(".env.local"), /^SPOTIFY_REFRESH_TOKEN=/m);
+  assert.equal(read(".env"), "OTHER=1\n");
+});
+
+test("asks for missing credentials and saves them", async () => {
+  const { cwd, read } = setup({});
+  const prompt = async (question) => (question.includes("ID") ? "id" : "secret");
+  await run({ cwd, prompt }).result;
+  assert.ok(read(".env").startsWith(CREDENTIALS));
+});
+
+test("rejects when the user refuses access, and saves nothing", async () => {
+  const { cwd, read } = setup();
+  const { result } = run({ cwd, open: browser({ error: "access_denied" }) });
+  await assert.rejects(result, /access_denied/);
+  assert.equal(read(".env"), CREDENTIALS);
+});
+
+test("ignores a request with a wrong state and keeps waiting", async () => {
+  const { cwd } = setup();
+  let status;
+  const open = async (url) => {
+    status = (await browser({ code: "BAD", state: "wrong" })(url)).status;
+    await browser({ code: "CODE" })(url);
+  };
+  const { fetch, requests } = spotify();
+  await run({ cwd, open, fetch }).result;
+  assert.equal(status, 400);
+  assert.match(requests[0].body.toString(), /code=CODE$/);
+});
+
+test("rejects with a clear message when the credentials are wrong", async () => {
+  const { cwd, read } = setup();
+  const token = Response.json({ error: "invalid_client" }, { status: 400 });
+  const { result } = run({ cwd, fetch: spotify({ token }).fetch });
+  await assert.rejects(result, /client ID or the client secret/);
+  assert.equal(read(".env"), CREDENTIALS);
+});
+
+test("saves the token and returns false when the test request fails", async () => {
+  const { cwd, read } = setup();
+  const player = new Response("Premium required", { status: 403 });
+  const { result, logs } = run({ cwd, fetch: spotify({ player }).fetch });
+  assert.equal(await result, false);
+  assert.match(read(".env"), /^SPOTIFY_REFRESH_TOKEN=/m);
+  assert.match(logs.join("\n"), /403: Premium required/);
+});
+
+test("rejects when the port is in use", async () => {
+  const { cwd } = setup();
+  const other = createServer();
+  await new Promise((resolve) => other.listen(PORT, "127.0.0.1", resolve));
+  try {
+    await assert.rejects(run({ cwd }).result, /Port \d+ is in use/);
+  } finally {
+    await new Promise((resolve) => other.close(resolve));
+  }
+});
+
+test("rejects when no answer arrives in time", async () => {
+  const { cwd } = setup();
+  const { result } = run({ cwd, open: () => {}, timeout: 50 });
+  await assert.rejects(result, /redirect URI/);
+});
+
+test("warns only when git does not ignore the env file", async () => {
+  const { cwd } = setup();
+  initRepo(cwd);
+  const before = run({ cwd });
+  await before.result;
+  assert.match(before.logs.join("\n"), /does not ignore \.env/);
+
+  writeFileSync(path.join(cwd, ".gitignore"), ".env\n");
+  const after = run({ cwd });
+  await after.result;
+  assert.doesNotMatch(after.logs.join("\n"), /does not ignore/);
+  assert.ok(existsSync(path.join(cwd, ".env")));
+});
+
+test("warns when git tracks the env file, even if .gitignore lists it", async () => {
+  const { cwd } = setup();
+  const git = initRepo(cwd);
+  git("add", ".env");
+  writeFileSync(path.join(cwd, ".gitignore"), ".env\n");
+
+  const { result, logs } = run({ cwd });
+  await result;
+  assert.match(logs.join("\n"), /git tracks \.env.*git rm --cached \.env/);
+  assert.doesNotMatch(logs.join("\n"), /does not ignore/);
+});

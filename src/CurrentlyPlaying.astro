@@ -1,5 +1,5 @@
 ---
-import { getCurrentlyPlayed } from "./apiHandler.ts";
+import { getCurrentlyPlayed, warnBeforeExpiry } from "./apiHandler.ts";
 import type { Track } from "@spotify/web-api-ts-sdk";
 import Equalizer from "./assets/equalizer.astro";
 import Vinyl from "./assets/vinyl.astro";
@@ -8,10 +8,14 @@ interface Props {
   clientID: string;
   clientSecret: string;
   refreshToken: string;
+  authorizedAt?: string;
   onlyTracks?: boolean;
 }
 
-const { clientID, clientSecret, refreshToken, onlyTracks } = Astro.props;
+const { clientID, clientSecret, refreshToken, authorizedAt, onlyTracks } =
+  Astro.props;
+
+warnBeforeExpiry(authorizedAt);
 
 const currentlyPlaying = await getCurrentlyPlayed(
   clientID,
