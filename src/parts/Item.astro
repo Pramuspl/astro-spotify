@@ -1,0 +1,47 @@
+---
+import ScrollingText from "./ScrollingText.astro";
+
+interface Props {
+  url?: string;
+  image?: { url: string };
+  alt: string;
+  title: string;
+  subtitle?: string;
+}
+
+const { url, image, alt, title, subtitle } = Astro.props;
+---
+
+{/* Local files have no Spotify page of their own. */}
+<a
+  class="item"
+  href={url ?? "https://open.spotify.com"}
+  target="_blank"
+  title="OPEN SPOTIFY"
+>
+  {image && <img class="artwork" src={image.url} alt={alt} />}
+  <div class="text">
+    <ScrollingText><strong>{title}</strong></ScrollingText>
+    {subtitle && <ScrollingText>{subtitle}</ScrollingText>}
+  </div>
+  <slot />
+</a>
+
+<style>
+  .item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: 100%;
+  }
+
+  .artwork {
+    flex: none;
+    width: 64px;
+    border-radius: 4px;
+  }
+
+  .text {
+    min-width: 0;
+  }
+</style>

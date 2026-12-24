@@ -1,0 +1,23 @@
+---
+import SpotifyIcon from "../assets/spotifyIcon.astro";
+
+interface Props {
+  /** Must be true when the component shows content from Spotify. */
+  icon: boolean;
+}
+---
+
+<div class="heading">
+  {Astro.props.icon && <SpotifyIcon />}
+  <span><slot /></span>
+</div>
+
+<style>
+  /* Spotify requires clear space of half the icon height around its icon. */
+  .heading {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    margin-bottom: 11px;
+  }
+</style>

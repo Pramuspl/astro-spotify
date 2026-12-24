@@ -1,7 +1,7 @@
 {
   "name": "astro-spotify",
-  "description": "Components interacting with the Spotify API.",
-  "version": "0.2.0",
+  "description": "Components for Spotify, made for Astro. Show your current track, top tracks and top artists.",
+  "version": "0.3.0",
   "repository": "https://github.com/Pramuspl/astro-spotify",
   "license": "MIT",
   "type": "module",
@@ -20,22 +20,23 @@
     "astro-component",
     "astro-integration",
     "withastro",
-    "spotify"
+    "spotify",
+    "media",
+    "audio",
+    "music",
+    "now-playing"
   ],
   "scripts": {
     "test": "node --test test/*.test.js"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "@changesets/cli": "^2.27.1",
+    "@changesets/cli": "^3.2.0",
     "@types/node": "^22.20.8",
     "astro": "^7.5.2",
     "typescript": "^5.9.3"
   },
   "peerDependencies": {
     "astro": "^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0"
-  },
-  "dependencies": {
-    "@spotify/web-api-ts-sdk": "^1.2.0"
   }
 }

@@ -1,0 +1,20 @@
+---
+import type { Track } from "../apiHandler.ts";
+import Item from "./Item.astro";
+
+interface Props {
+  track: Track;
+}
+
+const { track } = Astro.props;
+---
+
+<Item
+  url={track.external_urls.spotify}
+  image={track.album.images.at(-1)}
+  alt={`Album cover for ${track.album.name}`}
+  title={track.name}
+  subtitle={track.artists.map((artist) => artist.name).join(", ")}
+>
+  <slot />
+</Item>

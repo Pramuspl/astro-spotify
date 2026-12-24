@@ -1,0 +1,72 @@
+<now-playing-text class="line">
+  <span class="line-content"><slot /></span>
+</now-playing-text>
+
+<style>
+  .line {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .line-content {
+    display: inline-block;
+  }
+
+  .scrolling {
+    animation: astro-spotify-scroll var(--duration) infinite alternate linear;
+  }
+
+  /* Astro does not scope keyframe names, so the name carries the package name. */
+  @keyframes astro-spotify-scroll {
+    0%,
+    15% {
+      transform: translateX(0);
+    }
+    85%,
+    100% {
+      transform: translateX(var(--offset));
+    }
+  }
+
+  /* Text that cannot scroll wraps, so that the full title stays readable. */
+  @media (scripting: none), (prefers-reduced-motion: reduce) {
+    .line {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    .scrolling {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  /** Scrolls its text from side to side when the text is wider than the element. */
+  class NowPlayingText extends HTMLElement {
+    observer = new ResizeObserver(() => this.update());
+
+    connectedCallback() {
+      this.observer.observe(this);
+      this.observer.observe(this.firstElementChild!);
+    }
+
+    disconnectedCallback() {
+      this.observer.disconnect();
+    }
+
+    update() {
+      const text = this.firstElementChild as HTMLElement;
+      const overflow = text.offsetWidth - this.clientWidth;
+      text.style.setProperty("--offset", `${-overflow}px`);
+      text.style.setProperty("--duration", `${2 + overflow / 50}s`);
+      text.classList.toggle("scrolling", overflow > 0);
+    }
+  }
+
+  // A server island runs this script again after client-side navigation.
+  if (!customElements.get("now-playing-text")) {
+    customElements.define("now-playing-text", NowPlayingText);
+  }
+</script>

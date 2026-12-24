@@ -1,6 +1,8 @@
-# Astro Spotify API Components
+# astro-spotify
 
-This package contains components interacting with the Spotify API.
+Components for Spotify, made for Astro. They show your current track, your top tracks and your top artists.
+
+This package is not made or endorsed by Spotify.
 
 ## Installation
 
@@ -11,6 +13,8 @@ yarn add astro-spotify
 ```
 
 ## Setup
+
+The Spotify account that owns the app needs an active Premium subscription.
 
 1. Create an app in the [Spotify dashboard](https://developer.spotify.com/dashboard). Select `Web API` and add the redirect URI `http://127.0.0.1:3000`. Spotify does not accept `localhost`.
 2. In your Astro project, run:
@@ -38,26 +42,99 @@ If port 3000 is in use, pass another one, such as `--port 3001`. Register that r
 
 A Spotify refresh token expires [6 months after you authorize the app](https://developer.spotify.com/documentation/web-api/tutorials/refreshing-tokens). Run `npx astro-spotify login` again. Update `SPOTIFY_REFRESH_TOKEN` and `SPOTIFY_AUTHORIZED_AT` on your host, then build and deploy again.
 
-With the `authorizedAt` prop, the component logs a warning on the server 14 days before that date. After that date, the component shows its "silent" state and logs an error.
+With the `authorizedAt` prop, each component logs a warning on the server 14 days before that date. After that date, `<CurrentlyPlaying />` shows its "silent" state, the top lists show nothing, and the server logs an error.
+
+### Sign in again after an update from 0.2.0 or older
+
+"Last played" and the top lists need permissions that an older login does not have. Run `npx astro-spotify login` again and update the values on your host. Until then, only the current track works, and the server logs an error.
 
 ## Usage
 
-### Currently Playing
+Every component takes the same login props. Each one shows its own heading with the Spotify icon in front of it, so your page needs no heading of its own.
 
-> ⚠️ This component requires the `user-read-currently-playing` scope.
+```astro
+---
+import { CurrentlyPlaying, TopArtists, TopTracks } from "astro-spotify";
 
-The component allows you to display the currently playing song.
+const login = {
+  clientID: import.meta.env.SPOTIFY_CLIENT_ID,
+  clientSecret: import.meta.env.SPOTIFY_CLIENT_SECRET,
+  refreshToken: import.meta.env.SPOTIFY_REFRESH_TOKEN,
+  authorizedAt: import.meta.env.SPOTIFY_AUTHORIZED_AT,
+};
+---
 
-```TypeScript
-import { CurrentlyPlaying } from "astro-spotify";
-
-<CurrentlyPlaying
-  clientID={import.meta.env.SPOTIFY_CLIENT_ID}
-  clientSecret={import.meta.env.SPOTIFY_CLIENT_SECRET}
-  refreshToken={import.meta.env.SPOTIFY_REFRESH_TOKEN}
-  authorizedAt={import.meta.env.SPOTIFY_AUTHORIZED_AT}
-/>
+<CurrentlyPlaying {...login} />
+<TopTracks {...login} />
+<TopArtists {...login} timeRange="long_term" limit={10} />
 ```
+
+### `<CurrentlyPlaying />`
+
+Shows the song that is playing now. When the player is paused or silent, it shows the last track in your Spotify history with the heading "Last played". Without any track, it shows a "silent" state.
+
+### `<TopTracks />` and `<TopArtists />`
+
+Show the songs or artists that you play most, in Spotify's own order. An empty list shows nothing.
+
+| Prop | Values | Default |
+| --- | --- | --- |
+| `timeRange` | `"short_term"` (about 4 weeks), `"medium_term"` (about 6 months), `"long_term"` (about 1 year) | `"medium_term"` |
+| `limit` | 1 to 50 | 5 |
+
+### Load the component after the page
+
+Without extra setup, the rest of your page waits for Spotify. In Astro 5 or newer, a [server island](https://docs.astro.build/en/guides/server-islands/) removes this wait. The page loads first, and the component follows. This also gives a static page a fresh track on every visit. You need an [adapter](https://docs.astro.build/en/guides/on-demand-rendering/) for your host.
+
+1. Put the component in a file of your own, so that your login values do not become part of the page:
+
+   ```astro
+   ---
+   // src/components/NowPlaying.astro
+   import { CurrentlyPlaying } from "astro-spotify";
+   ---
+
+   <CurrentlyPlaying
+     clientID={import.meta.env.SPOTIFY_CLIENT_ID}
+     clientSecret={import.meta.env.SPOTIFY_CLIENT_SECRET}
+     refreshToken={import.meta.env.SPOTIFY_REFRESH_TOKEN}
+     authorizedAt={import.meta.env.SPOTIFY_AUTHORIZED_AT}
+   />
+   ```
+
+2. Use it with `server:defer`. The fallback is optional, and shows until the component is ready:
+
+   ```astro
+   ---
+   import NowPlaying from "../components/NowPlaying.astro";
+   ---
+
+   <NowPlaying server:defer>
+     <p slot="fallback">Loading…</p>
+   </NowPlaying>
+   ```
+
+Visitors without JavaScript see only the fallback.
+
+### Long titles
+
+Long titles scroll. They wrap if scripts are off or if the visitor prefers reduced motion.
+
+### Cache
+
+The server keeps answers for a short time, so that many visitors cause few requests to Spotify: 10 seconds for the current track, 1 minute for the last track and 1 hour for the top lists. If Spotify limits the requests, the components wait for as long as Spotify asks.
+
+## Spotify's rules for your site
+
+You own the Spotify app, so you must follow the [Developer Terms](https://developer.spotify.com/terms), the [Developer Policy](https://developer.spotify.com/policy) and the [Design Guidelines](https://developer.spotify.com/documentation/design). This list is a summary and not legal advice:
+
+- **Attribution:** Keep the Spotify icon and the link to Spotify visible. The icon is black or white, based on the text colour around it. Make sure that it is easy to see on your background.
+- **Artwork:** Do not crop, blur, animate or cover the images from Spotify.
+- **Storage:** Spotify allows only temporary caching. A page that is built once keeps old track data, so [load the track on each visit](#on-my-deployed-website-the-spotify-component-is-frozen-and-not-updating-on-page-refresh-why).
+- **Statistics:** Do not make your own listening statistics from Spotify data, such as play counts.
+- **Other services:** Do not mix Spotify content with content from another music service.
+- **Use:** Personal access is for non-commercial projects.
+- **Security:** Keep the client secret and the refresh token on the server. Spotify requires multi-factor authentication on your developer account.
 
 ## FAQ
 
@@ -65,6 +142,6 @@ import { CurrentlyPlaying } from "astro-spotify";
 
 Your website was probably rendered using SSG (Static Site Generation). This means that it was rendered once at build time and shows the state at that time.
 
-To fix this, render the page on demand. Add an [adapter](https://docs.astro.build/en/guides/on-demand-rendering/) for your host, then add `export const prerender = false` to the page with the component. On Astro 4, this also needs `output: "hybrid"` in the Astro config. To render the entire website on demand, set `output: "server"`.
+To keep the page static, [load the component after the page](#load-the-component-after-the-page). You can also render the whole page on demand. Add an [adapter](https://docs.astro.build/en/guides/on-demand-rendering/) for your host, then add `export const prerender = false` to the page with the component. On Astro 4, this also needs `output: "hybrid"` in the Astro config. To render the entire website on demand, set `output: "server"`.
 
 You can read more about it in [Astro Docs](https://docs.astro.build/en/guides/on-demand-rendering/).

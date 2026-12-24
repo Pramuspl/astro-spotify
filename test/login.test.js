@@ -83,6 +83,20 @@ test("saves the token and the date, and keeps the other lines", async () => {
   assert.ok(!logs.join().includes("new$&token"));
 });
 
+test("asks for the permissions of all components", async () => {
+  const { cwd } = setup();
+  let scope;
+  const open = (url) => {
+    scope = new URL(url).searchParams.get("scope");
+    return browser({ code: "CODE" })(url);
+  };
+  await run({ cwd, open }).result;
+  assert.equal(
+    scope,
+    "user-read-currently-playing user-read-recently-played user-top-read"
+  );
+});
+
 test("saves to .env.local when it holds the Spotify keys", async () => {
   const { cwd, read } = setup({ ".env": "OTHER=1\n", ".env.local": CREDENTIALS });
   await run({ cwd }).result;

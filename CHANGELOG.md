@@ -1,5 +1,26 @@
 # astro-spotify
 
+## 0.3.0
+
+### Minor Changes
+
+- Add top tracks, top artists and "Last played", and follow Spotify's display rules
+
+  **Run `npx astro-spotify login` again after this update.** The new features need more permissions. Until then, only the current track works.
+
+  - Add `<TopTracks />` and `<TopArtists />`, with the optional props `timeRange` and `limit`
+  - `<CurrentlyPlaying />` shows the last finished track with the heading "Last played" when the player is paused or silent
+  - Every component shows its own heading with the Spotify icon in front of it. Remove your own heading if your page has one
+  - The Spotify icon is black or white, based on the text colour of the page. The tooltip of each link is "OPEN SPOTIFY"
+  - Scroll long titles to their end, in every component on a page and after client-side navigation
+  - Wrap long titles when scripts are off or the visitor prefers reduced motion
+  - Round the artwork corners, and show no image when Spotify sends no artwork
+  - Call the Spotify API with `fetch`, so the package has no runtime dependencies
+  - Cache the access token and the answers of Spotify on the server, and wait for the time in `Retry-After` after a 429 response
+  - README: explain how to load a component after the page with `server:defer`
+  - README: explain Spotify's rules for site owners and the Premium requirement
+  - Add the `media`, `audio`, `music` and `now-playing` keywords
+
 ## 0.2.0
 
 ### Minor Changes

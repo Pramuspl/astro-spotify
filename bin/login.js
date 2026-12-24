@@ -7,7 +7,8 @@ import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
 import util from "node:util";
 
-const SCOPE = "user-read-currently-playing";
+const SCOPE =
+  "user-read-currently-playing user-read-recently-played user-top-read";
 const LOGIN_TIMEOUT_MS = 5 * 60 * 1000;
 
 /**

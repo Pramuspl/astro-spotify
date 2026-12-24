@@ -3,5 +3,7 @@
 
 import { getRefreshToken } from "./src/apiHandler";
 import CurrentlyPlaying from "./src/CurrentlyPlaying.astro";
+import TopArtists from "./src/TopArtists.astro";
+import TopTracks from "./src/TopTracks.astro";
 
-export { CurrentlyPlaying, getRefreshToken };
+export { CurrentlyPlaying, getRefreshToken, TopArtists, TopTracks };

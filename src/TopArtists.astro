@@ -1,0 +1,46 @@
+---
+import {
+  type Credentials,
+  getTopArtists,
+  type TimeRange,
+  warnBeforeExpiry,
+} from "./apiHandler.ts";
+import Item from "./parts/Item.astro";
+import TopList from "./parts/TopList.astro";
+
+interface Props extends Credentials {
+  authorizedAt?: string;
+  timeRange?: TimeRange;
+  /** From 1 to 50. */
+  limit?: number;
+}
+
+const {
+  authorizedAt,
+  timeRange = "medium_term",
+  limit = 5,
+  ...credentials
+} = Astro.props;
+
+warnBeforeExpiry(authorizedAt);
+
+const artists = await getTopArtists(credentials, timeRange, limit);
+---
+
+{
+  artists.length > 0 && (
+    <TopList>
+      <Fragment slot="heading">Top artists</Fragment>
+      {artists.map((artist) => (
+        <li>
+          <Item
+            url={artist.external_urls.spotify}
+            image={artist.images.at(-1)}
+            alt={`Photo of ${artist.name}`}
+            title={artist.name}
+          />
+        </li>
+      ))}
+    </TopList>
+  )
+}

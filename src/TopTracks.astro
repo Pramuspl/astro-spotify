@@ -1,0 +1,41 @@
+---
+import {
+  type Credentials,
+  getTopTracks,
+  type TimeRange,
+  warnBeforeExpiry,
+} from "./apiHandler.ts";
+import TrackItem from "./parts/TrackItem.astro";
+import TopList from "./parts/TopList.astro";
+
+interface Props extends Credentials {
+  authorizedAt?: string;
+  timeRange?: TimeRange;
+  /** From 1 to 50. */
+  limit?: number;
+}
+
+const {
+  authorizedAt,
+  timeRange = "medium_term",
+  limit = 5,
+  ...credentials
+} = Astro.props;
+
+warnBeforeExpiry(authorizedAt);
+
+const tracks = await getTopTracks(credentials, timeRange, limit);
+---
+
+{
+  tracks.length > 0 && (
+    <TopList>
+      <Fragment slot="heading">Top tracks</Fragment>
+      {tracks.map((track) => (
+        <li>
+          <TrackItem track={track} />
+        </li>
+      ))}
+    </TopList>
+  )
+}
