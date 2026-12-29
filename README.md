@@ -1,5 +1,10 @@
 # astro-spotify
 
+[![npm version](https://img.shields.io/npm/v/astro-spotify)](https://www.npmjs.com/package/astro-spotify)
+[![npm downloads per month](https://img.shields.io/npm/dm/astro-spotify)](https://www.npmjs.com/package/astro-spotify)
+[![Works with these Astro versions](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2FPramuspl%2Fastro-spotify%2FHEAD%2Fpackage.json&search=%22astro%22%3A%20%22%5C%5E%28%5Cd%2B%29%5B%5E%22%5D%2A%5C%7C%5C%7C%20%5C%5E%28%5Cd%2B%29%5B%5E%22%5D%2A%22&replace=%241%20%E2%80%93%20%242&label=astro&color=bc52ee)](https://astro.build)
+[![Type definitions](https://img.shields.io/npm/types/astro-spotify)](https://www.npmjs.com/package/astro-spotify)
+
 Components for Spotify, made for Astro. They show your current track, your top tracks and your top artists.
 
 This package is not made or endorsed by Spotify.
