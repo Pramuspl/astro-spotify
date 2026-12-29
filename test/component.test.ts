@@ -9,7 +9,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
-import { after, test } from "node:test";
+import { after, type TestContext, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { build } from "astro";
@@ -18,34 +18,39 @@ const REPO = fileURLToPath(new URL("..", import.meta.url));
 // Inside node_modules, so that the page can resolve astro and git ignores it.
 const ROOT = path.join(REPO, "node_modules", ".component-test");
 
-const track = (name, id) => ({
+const track = (name: string, id: number) => ({
   name,
   external_urls: { spotify: `https://open.spotify.com/track/${id}` },
   album: { name: "Album", images: [{ url: "https://i.scdn.co/image/1" }] },
   artists: [{ name: "One" }, { name: "Two" }],
 });
 
-const artist = (name, id) => ({
+const artist = (name: string, id: number) => ({
   name,
   external_urls: { spotify: `https://open.spotify.com/artist/${id}` },
   images: [{ url: `https://i.scdn.co/image/${id}` }],
 });
 
-const player = (item, is_playing = true) => ({
+const player = (item: ReturnType<typeof track>, is_playing = true) => ({
   is_playing,
   currently_playing_type: "track",
   item,
 });
 
-const history = (item) => ({ items: [{ track: item }] });
+const history = (item: ReturnType<typeof track>) => ({ items: [{ track: item }] });
 
 after(() => rmSync(ROOT, { recursive: true, force: true }));
 
 let builds = 0;
 
 /** Builds a page with one component and returns its HTML. `answers` maps a part of the URL to the JSON of Spotify. */
-async function render(t, answers, name = "CurrentlyPlaying", props = "") {
-  t.mock.method(globalThis, "fetch", async (url) => {
+async function render(
+  t: TestContext,
+  answers: Record<string, unknown>,
+  name = "CurrentlyPlaying",
+  props = ""
+) {
+  const fetch: typeof globalThis.fetch = async (url) => {
     if (String(url).includes("/api/token")) {
       return Response.json({ access_token: "a", expires_in: 3600 });
     }
@@ -53,7 +58,8 @@ async function render(t, answers, name = "CurrentlyPlaying", props = "") {
     return key
       ? Response.json(answers[key])
       : new Response(null, { status: 204 });
-  });
+  };
+  t.mock.method(globalThis, "fetch", fetch);
   rmSync(ROOT, { recursive: true, force: true });
   mkdirSync(path.join(ROOT, "src/pages"), { recursive: true });
   cpSync(path.join(REPO, "src"), path.join(ROOT, "src/lib"), {
@@ -82,7 +88,7 @@ test("shows the current track with the heading, the Spotify icon and a link", as
     html,
     /aria-label="Spotify"[\s\S]*Currently playing[\s\S]*Song[\s\S]*One, Two/
   );
-  assert.equal(html.match(ICON).length, 1);
+  assert.equal(html.match(ICON)?.length, 1);
   assert.match(
     html,
     /<a[^>]*href="https:\/\/open\.spotify\.com\/track\/1"[^>]*title="OPEN SPOTIFY"/
@@ -129,8 +135,8 @@ test("lists the top tracks in order, with one Spotify icon", async (t) => {
     "TopTracks"
   );
   assert.match(html, /Top tracks[\s\S]*<ol[\s\S]*First[\s\S]*Second/);
-  assert.equal(html.match(ICON).length, 1);
-  assert.equal(html.match(/title="OPEN SPOTIFY"/g).length, 2);
+  assert.equal(html.match(ICON)?.length, 1);
+  assert.equal(html.match(/title="OPEN SPOTIFY"/g)?.length, 2);
 });
 
 test("lists the top artists with a link to each artist", async (t) => {
@@ -172,10 +178,10 @@ test("the scroll script can run twice on one page", async (t) => {
     ...files.map((file) => readFileSync(path.join(assets, file), "utf8")),
   ].find((code) => code.includes("customElements"));
 
-  const names = new Map();
+  const names = new Map<string, unknown>();
   const customElements = {
-    get: (name) => names.get(name),
-    define(name, element) {
+    get: (name: string) => names.get(name),
+    define(name: string, element: unknown) {
       if (names.has(name)) throw new Error(`${name} is already defined`);
       names.set(name, element);
     },

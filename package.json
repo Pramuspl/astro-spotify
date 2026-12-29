@@ -27,7 +27,7 @@
     "now-playing"
   ],
   "scripts": {
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.ts"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",

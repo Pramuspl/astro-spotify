@@ -8,28 +8,30 @@ import { test } from "node:test";
 import { login } from "../bin/login.js";
 
 const PORT = 38917;
+type LoginOptions = Partial<NonNullable<Parameters<typeof login>[0]>>;
+
 const CREDENTIALS = "SPOTIFY_CLIENT_ID=id\nSPOTIFY_CLIENT_SECRET=secret\n";
 
-function setup(files = { ".env": CREDENTIALS }) {
+function setup(files: Record<string, string> = { ".env": CREDENTIALS }) {
   const cwd = mkdtempSync(path.join(tmpdir(), "astro-spotify-"));
   for (const [name, text] of Object.entries(files)) {
     writeFileSync(path.join(cwd, name), text);
   }
-  const read = (name) => readFileSync(path.join(cwd, name), "utf8");
+  const read = (name: string) => readFileSync(path.join(cwd, name), "utf8");
   return { cwd, read };
 }
 
 /** Creates a git repo that ignores only what its own .gitignore lists. */
-function initRepo(cwd) {
-  const git = (...args) => execFileSync("git", args, { cwd });
+function initRepo(cwd: string) {
+  const git = (...args: string[]) => execFileSync("git", args, { cwd });
   git("init", "-q", "--template=");
   git("config", "core.excludesFile", "/dev/null");
   return git;
 }
 
 /** Acts as the browser after the user answers on Spotify's page. */
-function browser(answer) {
-  return (url) => {
+function browser(answer: Record<string, string>) {
+  return (url: string) => {
     const { redirect_uri, state } = Object.fromEntries(
       new URL(url).searchParams
     );
@@ -39,25 +41,25 @@ function browser(answer) {
   };
 }
 
-function spotify({ token, player } = {}) {
-  const requests = [];
-  const fetch = async (url, options) => {
-    requests.push({ url, ...options });
-    return url.includes("/api/token")
+function spotify({ token, player }: { token?: Response; player?: Response } = {}) {
+  const requests: RequestInit[] = [];
+  const fetch: typeof globalThis.fetch = async (url, options = {}) => {
+    requests.push(options);
+    return String(url).includes("/api/token")
       ? (token ?? Response.json({ access_token: "a", refresh_token: "new$&token" }))
       : (player ?? new Response(null, { status: 204 }));
   };
   return { fetch, requests };
 }
 
-function run(options) {
-  const logs = [];
+function run(options: LoginOptions) {
+  const logs: string[] = [];
   const result = login({
     env: {},
     port: PORT,
     open: browser({ code: "CODE" }),
     fetch: spotify().fetch,
-    log: (line) => logs.push(line),
+    log: (line: string) => logs.push(line),
     ...options,
   });
   return { result, logs };
@@ -76,17 +78,20 @@ test("saves the token and the date, and keeps the other lines", async () => {
     `# mine\nOTHER=1\n${CREDENTIALS}SPOTIFY_REFRESH_TOKEN=new$&token\nLAST=2\nSPOTIFY_AUTHORIZED_AT=${new Date().toISOString().slice(0, 10)}\n`
   );
   assert.equal(
-    requests[0].body.toString(),
+    String(requests[0].body),
     `grant_type=authorization_code&redirect_uri=http%3A%2F%2F127.0.0.1%3A${PORT}&code=CODE`
   );
-  assert.equal(requests[0].headers.Authorization, `Basic ${btoa("id:secret")}`);
+  assert.equal(
+    new Headers(requests[0].headers).get("Authorization"),
+    `Basic ${btoa("id:secret")}`
+  );
   assert.ok(!logs.join().includes("new$&token"));
 });
 
 test("asks for the permissions of all components", async () => {
   const { cwd } = setup();
-  let scope;
-  const open = (url) => {
+  let scope: string | null | undefined;
+  const open = (url: string) => {
     scope = new URL(url).searchParams.get("scope");
     return browser({ code: "CODE" })(url);
   };
@@ -106,7 +111,7 @@ test("saves to .env.local when it holds the Spotify keys", async () => {
 
 test("asks for missing credentials and saves them", async () => {
   const { cwd, read } = setup({});
-  const prompt = async (question) => (question.includes("ID") ? "id" : "secret");
+  const prompt = async (question: string) => (question.includes("ID") ? "id" : "secret");
   await run({ cwd, prompt }).result;
   assert.ok(read(".env").startsWith(CREDENTIALS));
 });
@@ -120,15 +125,15 @@ test("rejects when the user refuses access, and saves nothing", async () => {
 
 test("ignores a request with a wrong state and keeps waiting", async () => {
   const { cwd } = setup();
-  let status;
-  const open = async (url) => {
+  let status: number | undefined;
+  const open = async (url: string) => {
     status = (await browser({ code: "BAD", state: "wrong" })(url)).status;
     await browser({ code: "CODE" })(url);
   };
   const { fetch, requests } = spotify();
   await run({ cwd, open, fetch }).result;
   assert.equal(status, 400);
-  assert.match(requests[0].body.toString(), /code=CODE$/);
+  assert.match(String(requests[0].body), /code=CODE$/);
 });
 
 test("rejects with a clear message when the credentials are wrong", async () => {
@@ -151,7 +156,7 @@ test("saves the token and returns false when the test request fails", async () =
 test("rejects when the port is in use", async () => {
   const { cwd } = setup();
   const other = createServer();
-  await new Promise((resolve) => other.listen(PORT, "127.0.0.1", resolve));
+  await new Promise<void>((resolve) => other.listen(PORT, "127.0.0.1", resolve));
   try {
     await assert.rejects(run({ cwd }).result, /Port \d+ is in use/);
   } finally {

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { type TestContext, test } from "node:test";
 import {
   getCurrentlyPlayed,
   getLastPlayed,
@@ -8,17 +8,18 @@ import {
 } from "../src/apiHandler.ts";
 
 /** Answers the token request, then answers each player request with a copy of `player`. */
-function stubSpotify(t, player) {
-  const requests = [];
+function stubSpotify(t: TestContext, player: Response) {
+  const requests: { url: string; headers: Headers }[] = [];
   t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
-  t.mock.method(globalThis, "fetch", async (url, options) => {
+  const fetch: typeof globalThis.fetch = async (url, options) => {
     requests.push({ url: String(url), headers: new Headers(options?.headers) });
     return String(url).includes("/api/token")
       ? Response.json({ access_token: "ACCESS", expires_in: 3600 })
       : player.clone();
-  });
+  };
+  t.mock.method(globalThis, "fetch", fetch);
   const errors = t.mock.method(console, "error", () => {});
-  const count = (part) => requests.filter(({ url }) => url.includes(part)).length;
+  const count = (part: string) => requests.filter(({ url }) => url.includes(part)).length;
   return { requests, errors, count };
 }
 
@@ -43,8 +44,8 @@ test("returns the current track", async (t) => {
 
   const playing = await newLogin()();
 
-  assert.equal(playing.item.name, "Song");
-  assert.equal(playing.currently_playing_type, "track");
+  assert.equal(playing?.item?.name, "Song");
+  assert.equal(playing?.currently_playing_type, "track");
   assert.equal(
     requests[1].url,
     "https://api.spotify.com/v1/me/player/currently-playing"
@@ -75,7 +76,7 @@ test("reuses the track for 10 seconds", async (t) => {
   const play = newLogin();
   await play();
   t.mock.timers.tick(9_000);
-  assert.equal((await play()).item.name, "Song");
+  assert.equal((await play())?.item?.name, "Song");
   assert.equal(count("currently-playing"), 1);
 
   t.mock.timers.tick(1_001);
@@ -145,7 +146,7 @@ test("returns the last finished track, and reuses it for 1 minute", async (t) =>
     Response.json({ items: [{ track: { name: "Finished" } }] })
   );
   const credentials = newCredentials();
-  assert.equal((await getLastPlayed(credentials)).name, "Finished");
+  assert.equal((await getLastPlayed(credentials))?.name, "Finished");
   assert.equal(
     requests[1].url,
     "https://api.spotify.com/v1/me/player/recently-played?limit=1"
