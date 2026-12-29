@@ -1,5 +1,11 @@
 # astro-spotify
 
+## 0.3.1
+
+### Patch Changes
+
+- 69d1015: README: add a showcase with images of every component
+
 ## 0.3.0
 
 ### Minor Changes

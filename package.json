@@ -1,7 +1,7 @@
 {
   "name": "astro-spotify",
   "description": "Components for Spotify, made for Astro. Show your current track, top tracks and top artists.",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "repository": "https://github.com/Pramuspl/astro-spotify",
   "license": "MIT",
   "type": "module",
