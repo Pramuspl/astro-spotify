@@ -4,6 +4,49 @@ Components for Spotify, made for Astro. They show your current track, your top t
 
 This package is not made or endorsed by Spotify.
 
+## Showcase
+
+<table>
+  <tr>
+    <th><code>&lt;CurrentlyPlaying /&gt;</code></th>
+    <th><code>&lt;CurrentlyPlaying /&gt;</code> when paused</th>
+  </tr>
+  <tr>
+    <td>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Pramuspl/astro-spotify/HEAD/docs/showcase/playing-dark.webp">
+        <img src="docs/showcase/playing-light.webp" width="380" alt="The current track with its cover, a scrolling title, the artist and a moving equalizer">
+      </picture>
+    </td>
+    <td>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Pramuspl/astro-spotify/HEAD/docs/showcase/paused-dark.png">
+        <img src="docs/showcase/paused-light.png" width="380" alt="The last played track with its cover, title and artist">
+      </picture>
+    </td>
+  </tr>
+  <tr>
+    <th><code>&lt;TopTracks /&gt;</code></th>
+    <th><code>&lt;TopArtists /&gt;</code></th>
+  </tr>
+  <tr>
+    <td>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Pramuspl/astro-spotify/HEAD/docs/showcase/tracks-dark.png">
+        <img src="docs/showcase/tracks-light.png" width="380" alt="A list of five top tracks, each with its cover, title and artist">
+      </picture>
+    </td>
+    <td>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Pramuspl/astro-spotify/HEAD/docs/showcase/artists-dark.png">
+        <img src="docs/showcase/artists-light.png" width="380" alt="A list of five top artists, each with a picture and a name">
+      </picture>
+    </td>
+  </tr>
+</table>
+
+Your page sets the font, the text colour and the link style.
+
 ## Installation
 
 ```bash
