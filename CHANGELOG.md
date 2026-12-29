@@ -1,5 +1,11 @@
 # astro-spotify
 
+## 0.3.2
+
+### Patch Changes
+
+- b801582: Add the MIT license file to the package, and a license badge to the README
+
 ## 0.3.1
 
 ### Patch Changes
